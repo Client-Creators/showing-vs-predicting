@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Showing vs Predicting — Client Creators</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #0a0a0a;
+    --white: #f5f5f0;
+    --grey-1: #1a1a1a;
+    --grey-2: #2a2a2a;
+    --grey-3: #444;
+    --grey-light: #888;
+    --accent: #e8e0d0;
+    --predict: #1e1410;
+    --predict-border: #5a3a1a;
+    --predict-text: #d4956a;
+    --show: #0e1a14;
+    --show-border: #1a5a3a;
+    --show-text: #6ad4a0;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 0;
+    overflow-x: hidden;
+  }
+
+  /* Header */
+  .header {
+    padding: 60px 48px 48px;
+    border-bottom: 1px solid var(--grey-2);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(ellipse at 80% 50%, rgba(26,90,58,0.08) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .brand-line {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.12em;
+    color: var(--grey-light);
+    text-transform: uppercase;
+    margin-bottom: 28px;
+  }
+
+  .header-title {
+    font-family: var(--sans);
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--white);
+    max-width: 700px;
+    margin-bottom: 20px;
+  }
+
+  .header-title span {
+    color: var(--grey-light);
+  }
+
+  .header-sub {
+    font-size: 15px;
+    font-weight: 300;
+    color: var(--grey-light);
+    line-height: 1.6;
+    max-width: 520px;
+  }
+
+  /* Column labels */
+  .col-labels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    padding: 0 48px;
+    margin-top: 48px;
+    margin-bottom: 2px;
+  }
+
+  .col-label {
+    padding: 14px 24px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .col-label.predict {
+    background: var(--predict);
+    color: var(--predict-text);
+    border-top: 2px solid var(--predict-border);
+  }
+
+  .col-label.show {
+    background: var(--show);
+    color: var(--show-text);
+    border-top: 2px solid var(--show-border);
+  }
+
+  /* Rows */
+  .rows {
+    padding: 0 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  .row.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .cell {
+    padding: 28px 24px;
+    position: relative;
+  }
+
+  .cell.predict {
+    background: var(--predict);
+    border-left: 2px solid var(--predict-border);
+  }
+
+  .cell.show {
+    background: var(--show);
+    border-left: 2px solid var(--show-border);
+  }
+
+  .cell-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    font-weight: 400;
+  }
+
+  .cell.predict .cell-label { color: var(--predict-text); opacity: 0.7; }
+  .cell.show .cell-label { color: var(--show-text); opacity: 0.7; }
+
+  .cell-scenario {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid;
+  }
+
+  .cell.predict .cell-scenario {
+    color: var(--predict-text);
+    border-color: var(--predict-border);
+  }
+
+  .cell.show .cell-scenario {
+    color: var(--show-text);
+    border-color: var(--show-border);
+  }
+
+  .cell-example {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 300;
+    font-style: italic;
+    line-height: 1.6;
+    margin-bottom: 14px;
+    padding: 12px 14px;
+    border-radius: 2px;
+  }
+
+  .cell.predict .cell-example {
+    background: rgba(90,58,26,0.2);
+    color: #c8a882;
+  }
+
+  .cell.show .cell-example {
+    background: rgba(26,90,58,0.2);
+    color: #82c8a4;
+  }
+
+  .cell-note {
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--grey-light);
+    line-height: 1.6;
+  }
+
+  .cell.predict .cell-note { color: #8a7060; }
+  .cell.show .cell-note { color: #608a70; }
+
+  /* Divider row label */
+  .section-divider {
+    padding: 0 48px;
+    margin: 32px 0 2px;
+  }
+
+  .section-divider-inner {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .section-divider-inner span {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--grey-3);
+    white-space: nowrap;
+  }
+
+  .section-divider-inner::before,
+  .section-divider-inner::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--grey-2);
+  }
+
+  /* Signal row */
+  .signal-row {
+    padding: 0 48px;
+    margin-top: 2px;
+  }
+
+  .signal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+
+  .signal-cell {
+    padding: 20px 24px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .signal-cell.predict { background: var(--predict); border-left: 2px solid var(--predict-border); }
+  .signal-cell.show { background: var(--show); border-left: 2px solid var(--show-border); }
+
+  .signal-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+
+  .signal-cell.predict .signal-dot { background: var(--predict-text); }
+  .signal-cell.show .signal-dot { background: var(--show-text); }
+
+  .signal-text {
+    font-size: 13px;
+    font-weight: 300;
+    line-height: 1.6;
+  }
+
+  .signal-cell.predict .signal-text { color: #8a7060; }
+  .signal-cell.show .signal-text { color: #608a70; }
+
+  /* Footer */
+  .footer {
+    margin: 48px 48px 0;
+    padding: 32px 0 48px;
+    border-top: 1px solid var(--grey-2);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .footer-note {
+    font-size: 13px;
+    font-weight: 300;
+    color: var(--grey-light);
+    line-height: 1.7;
+    max-width: 480px;
+  }
+
+  .footer-brand {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--grey-3);
+    text-transform: uppercase;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 700px) {
+    .header { padding: 40px 24px 32px; }
+    .col-labels, .rows, .section-divider, .signal-row { padding: 0 24px; }
+    .col-labels { grid-template-columns: 1fr; }
+    .row { grid-template-columns: 1fr; }
+    .signal-grid { grid-template-columns: 1fr; }
+    .footer { margin: 40px 24px 0; }
+    .footer-brand { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="brand-line">Client Creators &nbsp;/&nbsp; @thesurajmhetri</div>
+  <h1 class="header-title">Showing<br><span>vs</span> Predicting</h1>
+  <p class="header-sub">A side-by-side reference. Read your own marketing against this and you'll know exactly which one you're doing.</p>
+</div>
+
+<div class="col-labels">
+  <div class="col-label predict">⬡ &nbsp;Predicting marketing</div>
+  <div class="col-label show">◈ &nbsp;Showing marketing</div>
+</div>
+
+<div class="rows" id="rows">
+
+  <div class="row">
+    <div class="cell predict">
+      <div class="cell-label">The approach</div>
+      <div class="cell-example">"I need to figure out what this person wants before I write anything."</div>
+      <div class="cell-note">You're writing from what you think each reader needs. The message bends to fit everyone — and ends up being nobody's.</div>
+    </div>
+    <div class="cell show">
+      <div class="cell-label">The approach</div>
+      <div class="cell-example">"I know what I do well. I'm going to show that, clearly."</div>
+      <div class="cell-note">You're writing from what you actually know. The message stays yours. The right people find themselves in it.</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="cell predict">
+      <div class="cell-label">What a caption looks like</div>
+      <div class="cell-scenario">Writing for a coach audience</div>
+      <div class="cell-example">"Struggling to get consistent clients? Here's what most coaches get wrong about their offer positioning strategy…"</div>
+      <div class="cell-note">Engineered for a specific persona. Softened so it doesn't exclude anyone. Feels like it was written for everyone — lands with no one in particular.</div>
+    </div>
+    <div class="cell show">
+      <div class="cell-label">What a caption looks like</div>
+      <div class="cell-scenario">Writing for a coach audience</div>
+      <div class="cell-example">"I had 4 discovery calls in one week and closed none of them. Here's what I found when I looked at the actual problem."</div>
+      <div class="cell-note">Specific moment, real detail. No persona engineering. The people who've been there will stop scrolling.</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="cell predict">
+      <div class="cell-label">What a hook looks like</div>
+      <div class="cell-scenario">On the topic of content strategy</div>
+      <div class="cell-example">"If you're a coach who wants more clients, you need to hear this about your content…"</div>
+      <div class="cell-note">Tries to qualify the reader upfront. Ends up sounding like every other post about content. Forgettable before the second line.</div>
+    </div>
+    <div class="cell show">
+      <div class="cell-label">What a hook looks like</div>
+      <div class="cell-scenario">On the topic of content strategy</div>
+      <div class="cell-example">"Nobody talks about this part of marketing — the part where you stop trying to predict what people want."</div>
+      <div class="cell-note">No persona targeting. No manufactured urgency. Just a specific idea that either lands or doesn't — and it lands hard for the right people.</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="cell predict">
+      <div class="cell-label">The internal question before posting</div>
+      <div class="cell-example">"Will this resonate with everyone following me? Is this too niche? Should I soften it?"</div>
+      <div class="cell-note">Every post goes through a filter of imagined readers. The result is averaged-out content that never fully commits to anything.</div>
+    </div>
+    <div class="cell show">
+      <div class="cell-label">The internal question before posting</div>
+      <div class="cell-example">"Is this the clearest way I can say what I actually think?"</div>
+      <div class="cell-note">One question. One standard. The message either holds up or it doesn't — and you can tell immediately.</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="section-divider">
+  <div class="section-divider-inner"><span>What each one produces over time</span></div>
+</div>
+
+<div class="signal-row">
+  <div class="signal-grid">
+    <div class="signal-cell predict">
+      <div class="signal-dot"></div>
+      <div class="signal-text">Audience grows but buyers don't show up. Lots of saves and likes, few DMs from people ready to pay. Comments feel engaged but vague — nobody's saying "this is exactly my situation."</div>
+    </div>
+    <div class="signal-cell show">
+      <div class="signal-dot"></div>
+      <div class="signal-text">Smaller reach, higher quality signals. DMs that start with "I've been following you for a while and this finally made me reach out." Comments that reference a specific line from the post.</div>
+    </div>
+  </div>
+</div>
+
+<div class="footer">
+  <p class="footer-note">The switch isn't about being bolder or more polarising. It's simpler than that. Stop writing for the audience you're imagining. Start writing from the work you actually do.</p>
+  <div class="footer-brand">Client Creators™<br>@thesurajmhetri</div>
+</div>
+
+<script>
+  const rows = document.querySelectorAll('.row');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry, i) => {
+      if (entry.isIntersecting) {
+        setTimeout(() => entry.target.classList.add('visible'), i * 80);
+        observer.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  rows.forEach(row => observer.observe(row));
+
+  // Trigger visible for rows already in view
+  setTimeout(() => {
+    rows.forEach(row => {
+      const rect = row.getBoundingClientRect();
+      if (rect.top < window.innerHeight) row.classList.add('visible');
+    });
+  }, 100);
+</script>
+
+</body>
+</html>
